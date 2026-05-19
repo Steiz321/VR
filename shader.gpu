@@ -23,3 +23,31 @@ uniform vec4 color;
 void main() {
     gl_FragColor = color;
 }`;
+
+
+// Texture vertex shader (for webcam background quad)
+const texVertexShaderSource = `
+attribute vec2 aPosition;
+attribute vec2 aTexCoord;
+varying vec2 vTexCoord;
+
+void main() {
+    vTexCoord = aTexCoord;
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}`;
+
+
+// Texture fragment shader
+const texFragmentShaderSource = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+   precision highp float;
+#else
+   precision mediump float;
+#endif
+
+varying vec2 vTexCoord;
+uniform sampler2D uSampler;
+
+void main() {
+    gl_FragColor = texture2D(uSampler, vTexCoord);
+}`;

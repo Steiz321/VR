@@ -1,11 +1,37 @@
 <!DOCTYPE html>
-<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-
-
-<title>PA#1</title>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>PA#1 — WebGL Stereo Camera</title>
 <style>
     body {
         background-color: #EEEEEE;
+        font-family: sans-serif;
+    }
+    #controls {
+        display: inline-block;
+        vertical-align: top;
+        margin-left: 20px;
+    }
+    #controls label {
+        display: block;
+        margin: 8px 0 2px;
+        font-size: 14px;
+    }
+    #controls input[type=range] {
+        width: 220px;
+    }
+    #controls span {
+        display: inline-block;
+        width: 40px;
+        text-align: right;
+        font-size: 13px;
+        font-family: monospace;
+    }
+    #layout {
+        display: flex;
+        align-items: flex-start;
+        gap: 24px;
     }
 </style>
 
@@ -19,15 +45,31 @@
 </head>
 <body onload="init()">
 
-<h2>A Cube with "Trackball" Mouse Rotation</h2>
+<h2>PA#1 — WebGL Anaglyphic Stereo Camera</h2>
+<p>Drag on the canvas to rotate. Use red-cyan 3D glasses to view the stereo effect.</p>
 
-<p id="message">Drag your mouse on the cube to rotate it.<br>
-(On a touch screen, you can use your finger.)</p>
+<div id="layout">
+    <div id="canvas-holder">
+        <canvas width="600" height="600" id="webglcanvas" style="background-color:#000"></canvas>
+    </div>
 
+    <div id="controls">
+        <label>Eye Separation: <span id="eyeSepVal">0.70</span> dm</label>
+        <input type="range" id="eyeSep" min="0.1" max="5.0" step="0.05" value="0.7" oninput="updateCamera()">
 
-<div id="canvas-holder">
-   <canvas width="600" height="600" id="webglcanvas" style="background-color:red"></canvas>
+        <label>Field of View: <span id="fovVal">23</span>°</label>
+        <input type="range" id="fov" min="5" max="90" step="1" value="23" oninput="updateCamera()">
+
+        <label>Near Clipping: <span id="nearVal">8.0</span> dm</label>
+        <input type="range" id="near" min="1" max="15" step="0.5" value="8" oninput="updateCamera()">
+
+        <label>Convergence: <span id="convVal">14.0</span> dm</label>
+        <input type="range" id="conv" min="5" max="30" step="0.5" value="14" oninput="updateCamera()">
+    </div>
 </div>
 
+<!-- Hidden video element for webcam stream -->
+<video id="webcam" autoplay playsinline style="display:none"></video>
 
-</body></html>
+</body>
+</html>

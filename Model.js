@@ -4,23 +4,6 @@ function deg2rad(angle) {
     return angle * Math.PI / 180;
 }
 
-
-function Vertex(p)
-{
-    this.p = p;
-    this.normal = [];
-    this.triangles = [];
-}
-
-function Triangle(v0, v1, v2)
-{
-    this.v0 = v0;
-    this.v1 = v1;
-    this.v2 = v2;
-    this.normal = [];
-    this.tangent = [];
-}
-
 // Constructor
 function Model(name) {
     this.name = name;
@@ -42,79 +25,64 @@ function Model(name) {
     }
 
     this.Draw = function() {
-
-        //gl.drawArrays(gl.LINE_STRIP, 0, this.count);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
+        gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(shProgram.iAttribVertex);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuffer);
         gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
     }
 
     this.DrawWireframe = function() {
-
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.iVertexBuffer);
+        gl.vertexAttribPointer(shProgram.iAttribVertex, 3, gl.FLOAT, false, 0, 0);
+        gl.enableVertexAttribArray(shProgram.iAttribVertex);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.iIndexBuffer);
         for (let p=0; p<this.count; p+=3)
-            gl.drawElements(gl.LINE_LOOP, 3, gl.UNSIGNED_SHORT, p);
+            gl.drawElements(gl.LINE_LOOP, 3, gl.UNSIGNED_SHORT, p*2);
     }
 }
 
 
-function CreateSurfaceData(data)
-{
+function CreateSurfaceData(data, u_lines, v_lines) {
+    u_lines = u_lines || 60;
+    v_lines = v_lines || 60;
+
+    const R0 = 1.0;
+    const A  = 0.05;
+    const k  = 15;
+    const m  = 15;
+
+    function corrugatedSphere(theta, phi) {
+        let R = R0 + A * Math.sin(k * theta) * Math.cos(m * phi);
+        return [
+            R * Math.sin(theta) * Math.cos(phi),
+            R * Math.sin(theta) * Math.sin(phi),
+            R * Math.cos(theta)
+        ];
+    }
+
     let vertices = [];
-    let triangles = [];
+    let indices  = [];
 
-    for (let i=0, ang = 0; i<72; i++, ang+=5) {
-        vertices.push( new Vertex( [Math.sin(deg2rad(ang)), 0, Math.cos(deg2rad(ang))] ));
-    }
-
-    for (let i=0, ang = 0; i<72; i++, ang+=5) {
-
-        let v0ind = vertices.length;
-        vertices.push( new Vertex( [Math.sin(deg2rad(ang)), 1, Math.cos(deg2rad(ang))] ));
-
-        // v0    v2 
-        //   o - o
-        //   | \ |
-        //   o - o
-        // v3     v1
-
-        if (i > 0)
-        {
-            let v1ind = v0ind - 72 -1;
-            let v2ind = v0ind - 1;
-            let v3ind = v0ind - 72
-
-            let trian = new Triangle(v0ind, v1ind, v2ind);
-            let trianInd = triangles.length;
-
-            triangles.push( trian );
-            vertices[v0ind].triangles.push(trianInd);
-            vertices[v1ind].triangles.push(trianInd);
-            vertices[v2ind].triangles.push(trianInd);
-
-            let trian2 = new Triangle(v0ind, v3ind, v1ind);
-            let trianInd2 = triangles.length;
-
-            triangles.push( trian2 );
-            vertices[v0ind].triangles.push(trianInd2);
-            vertices[v3ind].triangles.push(trianInd2);
-            vertices[v1ind].triangles.push(trianInd2);
-
+    for (let i = 0; i <= u_lines; i++) {
+        let theta = (i * Math.PI) / u_lines;
+        for (let j = 0; j <= v_lines; j++) {
+            let phi = (j * 2 * Math.PI) / v_lines;
+            vertices.push(...corrugatedSphere(theta, phi));
         }
-
     }
 
-    data.verticesF32 = new Float32Array(vertices.length*3);
-    for (let i=0, len=vertices.length; i<len; i++)
-    {
-        data.verticesF32[i*3 + 0] = vertices[i].p[0];
-        data.verticesF32[i*3 + 1] = vertices[i].p[1];
-        data.verticesF32[i*3 + 2] = vertices[i].p[2];
+    for (let i = 0; i < u_lines; i++) {
+        for (let j = 0; j < v_lines; j++) {
+            let p1 = i * (v_lines + 1) + j;
+            let p2 = p1 + 1;
+            let p3 = (i + 1) * (v_lines + 1) + j;
+            let p4 = p3 + 1;
+            indices.push(p1, p2, p3);
+            indices.push(p2, p4, p3);
+        }
     }
 
-    data.indicesU16 = new Uint16Array(triangles.length*3);
-    for (let i=0, len=triangles.length; i<len; i++)
-    {
-        data.indicesU16[i*3 + 0] = triangles[i].v0;
-        data.indicesU16[i*3 + 1] = triangles[i].v1;
-        data.indicesU16[i*3 + 2] = triangles[i].v2;
-    }
-
+    data.verticesF32 = new Float32Array(vertices);
+    data.indicesU16  = new Uint16Array(indices);
 }
