@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>PA#2 Phone Sensor</title>
+    <style>
+        body    { font-family: sans-serif; padding: 24px; font-size: 18px; background: #111; color: #eee; }
+        h2      { margin-top: 0; }
+        input   { font-size: 18px; padding: 8px; width: 210px; border-radius: 6px; border: none; }
+        button  { font-size: 20px; padding: 14px 28px; margin-top: 12px; border-radius: 8px;
+                  background: #2a7; color: #fff; border: none; width: 100%; cursor: pointer; }
+        #status { font-weight: bold; margin-top: 16px; font-size: 16px; color: #fa0; }
+        #vals   { font-family: monospace; margin-top: 10px; color: #8f8; font-size: 15px; line-height: 1.8; white-space: pre; }
+        #log    { font-family: monospace; font-size: 13px; color: #f88; margin-top: 12px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+
+<h2>Phone Sensor</h2>
+<button onclick="startSending()">Start sending</button>
+
+<div id="status">Tap the button to grant motion permission and start.</div>
+<div id="vals">x: —   y: —   z: —</div>
+<div id="log"></div>
+
+<script>
+let lastAccel = { x: 0, y: 0, z: 9.81 };
+let ws = null;
+
+function setStatus(msg, color) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.style.color = color || '#fa0';
+}
+
+function appendLog(msg) {
+    const el = document.getElementById('log');
+    el.textContent = msg + '\n' + el.textContent.slice(0, 300);
+}
+
+async function startSending() {
+    // iOS 13+ needs permission from user gesture
+    if (typeof DeviceMotionEvent !== 'undefined' &&
+        typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+            const result = await DeviceMotionEvent.requestPermission();
+            if (result !== 'granted') {
+                setStatus('Motion permission denied. Enable in iOS Settings > Safari.', '#f44');
+                return;
+            }
+            appendLog('Motion permission granted');
+        } catch (e) {
+            setStatus('Permission error: ' + e.message, '#f44');
+            return;
+        }
+    } else {
+        appendLog('DeviceMotion: no permission needed (or not supported)');
+    }
+
+    window.addEventListener('devicemotion', (e) => {
+        const a = e.accelerationIncludingGravity;
+        if (!a) { appendLog('accelerationIncludingGravity is null'); return; }
+        lastAccel = { x: +(a.x || 0).toFixed(4), y: +(a.y || 0).toFixed(4), z: +(a.z || 0).toFixed(4) };
+        document.getElementById('vals').textContent =
+            'x: ' + lastAccel.x + '\ny: ' + lastAccel.y + '\nz: ' + lastAccel.z;
+    });
+
+    // Auto-detect: if served via HTTPS (localtunnel), use wss:// — same host
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = proto + '//' + location.host;
+
+    setStatus('Connecting to ' + wsUrl + ' …');
+    appendLog('Connecting to ' + wsUrl);
+
+    ws = new WebSocket(wsUrl);
+
+    ws.onopen = () => {
+        setStatus('Connected — tilt the phone!', '#2f2');
+        appendLog('WebSocket open');
+        // Send data every 50ms
+        setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ ...lastAccel, type: 'phone' }));
+            }
+        }, 50);
+    };
+
+    ws.onclose = (e) => {
+        setStatus('Disconnected (code ' + e.code + ')', '#f44');
+        appendLog('WebSocket closed: ' + e.reason);
+    };
+
+    ws.onerror = (e) => {
+        setStatus('WebSocket error — check IP and that bridge.js is running', '#f44');
+        appendLog('WebSocket error');
+    };
+}
+</script>
+
+</body>
+</html>

@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<title>PA#1 — WebGL Stereo Camera</title>
+<title>PA#2 — Tangible Interface</title>
 <style>
     body {
         background-color: #EEEEEE;
@@ -21,7 +21,7 @@
     #controls input[type=range] {
         width: 220px;
     }
-    #controls span {
+    #controls span.val {
         display: inline-block;
         width: 40px;
         text-align: right;
@@ -32,6 +32,27 @@
         display: flex;
         align-items: flex-start;
         gap: 24px;
+    }
+    #sensor-panel {
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+    }
+    #sensor-panel input[type=text] {
+        width: 160px;
+        padding: 4px 6px;
+        font-size: 14px;
+    }
+    #sensor-panel button {
+        padding: 4px 12px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    #sensorStatus {
+        font-weight: bold;
+        color: red;
     }
 </style>
 
@@ -45,8 +66,19 @@
 </head>
 <body onload="init()">
 
-<h2>PA#1 — WebGL Anaglyphic Stereo Camera</h2>
-<p>Drag on the canvas to rotate. Use red-cyan 3D glasses to view the stereo effect.</p>
+<h2>PA#2 — WebGL Tangible Interface (Accelerometer)</h2>
+<p>
+    Hold phone upright in portrait → default pose. Tilt to rotate the sphere.<br>
+    When not connected, drag on the canvas to rotate with the mouse.
+    Use red-cyan glasses for the stereo effect.
+</p>
+
+<div id="sensor-panel">
+    <label for="sensorIp">Bridge IP:</label>
+    <input type="text" id="sensorIp" placeholder="192.168.x.x  (IP only)">
+    <button onclick="connectSensor()">Connect</button>
+    <span>Status: <span id="sensorStatus">Disconnected</span></span>
+</div>
 
 <div id="layout">
     <div id="canvas-holder">
@@ -54,16 +86,16 @@
     </div>
 
     <div id="controls">
-        <label>Eye Separation: <span id="eyeSepVal">0.70</span> dm</label>
+        <label>Eye Separation: <span class="val" id="eyeSepVal">0.70</span> dm</label>
         <input type="range" id="eyeSep" min="0.1" max="5.0" step="0.05" value="0.7" oninput="updateCamera()">
 
-        <label>Field of View: <span id="fovVal">23</span>°</label>
+        <label>Field of View: <span class="val" id="fovVal">23</span>°</label>
         <input type="range" id="fov" min="5" max="90" step="1" value="23" oninput="updateCamera()">
 
-        <label>Near Clipping: <span id="nearVal">8.0</span> dm</label>
+        <label>Near Clipping: <span class="val" id="nearVal">8.0</span> dm</label>
         <input type="range" id="near" min="1" max="15" step="0.5" value="8" oninput="updateCamera()">
 
-        <label>Convergence: <span id="convVal">14.0</span> dm</label>
+        <label>Convergence: <span class="val" id="convVal">14.0</span> dm</label>
         <input type="range" id="conv" min="5" max="30" step="0.5" value="14" oninput="updateCamera()">
     </div>
 </div>

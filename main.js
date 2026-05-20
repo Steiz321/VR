@@ -11,6 +11,9 @@ let videoTexture;
 let quadBuffer;
 let videoReady = false;
 
+let sensorSocket = null;
+let accelData    = null;   // {x, y, z} when sensor connected
+
 
 function ShaderProgram(name, program) {
     this.name = name;
@@ -26,6 +29,22 @@ function ShaderProgram(name, program) {
 }
 
 
+// Returns a 4x4 rotation matrix that tilts the model to match phone tilt.
+// Accelerometer reading [ax,ay,az] = reaction to gravity = device "up" direction.
+// Maps world Y-axis [0,1,0] onto that vector (pitch+roll only, no yaw).
+function getRotationFromAccelerometer(ax, ay, az) {
+    let u = m4.normalize([ax, ay, az]);
+    let axis = m4.cross([0, 1, 0], u);
+    let sinAngle = Math.sqrt(axis[0]*axis[0] + axis[1]*axis[1] + axis[2]*axis[2]);
+    let cosAngle = m4.dot([0, 1, 0], u);  // = u[1]
+
+    if (sinAngle < 0.001) {
+        return cosAngle > 0 ? m4.identity() : m4.axisRotation([1, 0, 0], Math.PI);
+    }
+    return m4.axisRotation(m4.normalize(axis), Math.atan2(sinAngle, cosAngle));
+}
+
+
 function draw() {
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -35,9 +54,11 @@ function draw() {
         drawWebcamBackground();
     }
 
-    // --- Stereo 3D passes ---
-    let modelView = spaceball.getViewMatrix();
-    let rotateToPointZero    = m4.axisRotation([0.707, 0.707, 0], 0.7);
+    // --- Model view: sensor when connected, trackball otherwise ---
+    let modelView = accelData
+        ? getRotationFromAccelerometer(accelData.x, accelData.y, accelData.z)
+        : m4.multiply(m4.axisRotation([0.707, 0.707, 0], 0.7), spaceball.getViewMatrix());
+
     let translateToPointZero = m4.translation(0, 0, -10);
 
     shProgram.Use();
@@ -47,8 +68,7 @@ function draw() {
     gl.uniformMatrix4fv(shProgram.iProjectionMatrix, false, matrLeftFrustum);
 
     let translateLeftEye = m4.translation(stereoCam.mEyeSeparation / 2, 0, 0);
-    let matAccum0 = m4.multiply(rotateToPointZero, modelView);
-    let matAccum1 = m4.multiply(translateLeftEye, matAccum0);
+    let matAccum1 = m4.multiply(translateLeftEye, modelView);
     let matAccum2 = m4.multiply(translateToPointZero, matAccum1);
     gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, matAccum2);
 
@@ -62,8 +82,7 @@ function draw() {
     gl.uniformMatrix4fv(shProgram.iProjectionMatrix, false, matrRightFrustum);
 
     let translateRightEye = m4.translation(-stereoCam.mEyeSeparation / 2, 0, 0);
-    matAccum0 = m4.multiply(rotateToPointZero, modelView);
-    matAccum1 = m4.multiply(translateRightEye, matAccum0);
+    matAccum1 = m4.multiply(translateRightEye, modelView);
     matAccum2 = m4.multiply(translateToPointZero, matAccum1);
     gl.uniformMatrix4fv(shProgram.iModelViewMatrix, false, matAccum2);
 
@@ -129,6 +148,32 @@ function updateCamera() {
     stereoCam.mConvergence          = conv;
 
     draw();
+}
+
+
+function setStatus(text, color) {
+    const el = document.getElementById('sensorStatus');
+    el.textContent = text;
+    el.style.color = color;
+}
+
+function connectSensor() {
+    if (sensorSocket) {
+        sensorSocket.close();
+        sensorSocket = null;
+    }
+    // Strip any accidental protocol prefix or port so the user can paste the full URL
+    const ip = document.getElementById('sensorIp').value.trim()
+        .replace(/^(wss?|https?):\/\//, '')
+        .replace(/:.*$/, '');
+    if (!ip) return;
+
+    setStatus('Connecting…', 'orange');
+    sensorSocket = new WebSocket('ws://' + ip + ':3000');
+    sensorSocket.onmessage = e => { accelData = JSON.parse(e.data); };
+    sensorSocket.onopen    = () => setStatus('Connected', 'green');
+    sensorSocket.onclose   = () => { setStatus('Disconnected', 'red'); accelData = null; };
+    sensorSocket.onerror   = () => setStatus('Error — check IP and bridge', 'red');
 }
 
 
