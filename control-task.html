@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0"
+    />
+    <title>Control Task — AR Registration Template</title>
+
+    <!-- A-Frame (3D engine) + AR.js (marker detection / pose estimation) -->
+    <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+    <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+    <script src="./CorrugatedSurface.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: sans-serif;
+      }
+      #hud {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 10px;
+        text-align: center;
+        font-size: 15px;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: 10;
+      }
+    </style>
+  </head>
+  <body>
+    <a-scene
+      embedded
+      vr-mode-ui="enabled: false"
+      renderer="logarithmicDepthBuffer: true; antialias: true"
+      arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono;"
+    >
+      <a-marker id="customMarker" type="pattern" url="./pattern-marker.patt">
+        <a-entity
+          geometry="primitive: corrugated-sphere"
+          material="color: #999999; metalness: 0.1; roughness: 0.7; side: double"
+          scale="0.5 0.5 0.5"
+          position="0 0.5 0"
+          animation="property: rotation; to: 0 360 0; loop: true; dur: 14000; easing: linear"
+        >
+        </a-entity>
+
+        <a-entity
+          geometry="primitive: corrugated-sphere"
+          material="color: #ffffff; wireframe: true"
+          scale="0.505 0.505 0.505"
+          position="0 0.5 0"
+          animation="property: rotation; to: 0 360 0; loop: true; dur: 14000; easing: linear"
+        >
+        </a-entity>
+      </a-marker>
+
+      <a-marker id="hiroMarker" preset="hiro">
+        <a-entity
+          geometry="primitive: corrugated-sphere"
+          material="color: #999999; metalness: 0.1; roughness: 0.7; side: double"
+          scale="0.5 0.5 0.5"
+          position="0 0.5 0"
+        >
+        </a-entity>
+        <a-entity
+          geometry="primitive: corrugated-sphere"
+          material="color: #ffffff; wireframe: true"
+          scale="0.505 0.505 0.505"
+          position="0 0.5 0"
+        >
+        </a-entity>
+      </a-marker>
+
+      <a-light type="ambient" color="#888888"></a-light>
+      <a-light type="directional" color="#ffffff" position="1 1 1"></a-light>
+
+      <a-entity camera></a-entity>
+    </a-scene>
+
+    <div id="hud">Point the camera at the registration marker…</div>
+
+    <script>
+      var hud = document.getElementById("hud");
+
+      function wireMarker(id, label) {
+        var marker = document.getElementById(id);
+        if (!marker) return;
+        marker.addEventListener("markerFound", function () {
+          hud.textContent = "Marker detected: " + label;
+        });
+        marker.addEventListener("markerLost", function () {
+          hud.textContent = "Point the camera at the registration marker…";
+        });
+      }
+
+      wireMarker("customMarker", "custom registration template");
+      wireMarker("hiroMarker", "Hiro (test marker)");
+    </script>
+  </body>
+</html>
