@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<title>PA#2 — Tangible Interface</title>
+<title>PA#3 — Spatial Audio</title>
 <style>
     body {
         background-color: #EEEEEE;
@@ -54,6 +54,28 @@
         font-weight: bold;
         color: red;
     }
+    #controls hr {
+        border: none;
+        border-top: 1px solid #ccc;
+        margin: 16px 0 8px;
+    }
+    #controls h3 {
+        margin: 0 0 4px;
+        font-size: 15px;
+    }
+    #playBtn {
+        padding: 6px 16px;
+        font-size: 14px;
+        cursor: pointer;
+        margin-bottom: 6px;
+    }
+    #controls label.checkbox {
+        font-size: 14px;
+    }
+    .hint {
+        font-size: 12px;
+        color: #666;
+    }
 </style>
 
 <script src="./Utils/trackball-rotator.js"></script>
@@ -61,16 +83,18 @@
 <script src="./shader.gpu"></script>
 <script src="./Model.js"></script>
 <script src="./StereoCamera.js"></script>
+<script src="./AudioEngine.js"></script>
 <script src="./main.js"></script>
 
 </head>
 <body onload="init()">
 
-<h2>PA#2 — WebGL Tangible Interface (Accelerometer)</h2>
+<h2>PA#3 — WebGL Spatial Audio (WebAudio)</h2>
 <p>
-    Hold phone upright in portrait → default pose. Tilt to rotate the sphere.<br>
-    When not connected, drag on the canvas to rotate with the mouse.
-    Use red-cyan glasses for the stereo effect.
+    The surface patch stays still; the sound source orbits its center.<br>
+    Tilt the phone (tangible interface) to move the source — or drag on the canvas
+    when not connected. Click <b>Play</b> and use headphones for the spatial effect.
+    Use red-cyan glasses for the stereo view.
 </p>
 
 <div id="sensor-panel">
@@ -97,11 +121,29 @@
 
         <label>Convergence: <span class="val" id="convVal">14.0</span> dm</label>
         <input type="range" id="conv" min="5" max="30" step="0.5" value="14" oninput="updateCamera()">
+
+        <hr>
+        <h3>Spatial Audio</h3>
+        <button id="playBtn" onclick="toggleAudio()">▶ Play</button>
+        <p class="hint">Drag on the canvas (or tilt the phone) to orbit the sound source.</p>
+
+        <label class="checkbox">
+            <input type="checkbox" id="filterEnabled"> Enable notch filter (Режекторний фільтр)
+        </label>
+
+        <label>Notch Frequency: <span class="val" id="filterFreqVal">1000</span> Hz</label>
+        <input type="range" id="filterFreq" min="200" max="4000" step="10" value="1000">
+
+        <label>Notch Q: <span class="val" id="filterQVal">1.0</span></label>
+        <input type="range" id="filterQ" min="0.1" max="20" step="0.1" value="1">
     </div>
 </div>
 
 <!-- Hidden video element for webcam stream -->
 <video id="webcam" autoplay playsinline style="display:none"></video>
+
+<!-- Hidden audio element — the song spatialized by the WebAudio panner -->
+<audio id="song" src="audio.mp3" loop crossorigin="anonymous" style="display:none"></audio>
 
 </body>
 </html>

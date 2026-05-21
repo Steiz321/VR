@@ -86,3 +86,39 @@ function CreateSurfaceData(data, u_lines, v_lines) {
     data.verticesF32 = new Float32Array(vertices);
     data.indicesU16  = new Uint16Array(indices);
 }
+
+
+// Plain UV sphere — used for the marker that visualizes the sound source.
+function CreateSphereData(data, radius, segments) {
+    radius   = radius   || 0.12;
+    segments = segments || 24;
+
+    let vertices = [];
+    let indices  = [];
+
+    for (let i = 0; i <= segments; i++) {
+        let theta = (i * Math.PI) / segments;
+        for (let j = 0; j <= segments; j++) {
+            let phi = (j * 2 * Math.PI) / segments;
+            vertices.push(
+                radius * Math.sin(theta) * Math.cos(phi),
+                radius * Math.sin(theta) * Math.sin(phi),
+                radius * Math.cos(theta)
+            );
+        }
+    }
+
+    for (let i = 0; i < segments; i++) {
+        for (let j = 0; j < segments; j++) {
+            let p1 = i * (segments + 1) + j;
+            let p2 = p1 + 1;
+            let p3 = (i + 1) * (segments + 1) + j;
+            let p4 = p3 + 1;
+            indices.push(p1, p2, p3);
+            indices.push(p2, p4, p3);
+        }
+    }
+
+    data.verticesF32 = new Float32Array(vertices);
+    data.indicesU16  = new Uint16Array(indices);
+}
